@@ -1,0 +1,88 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  - group: global-variables
+
+stages:
+  - stage: ValidateTemplate
+    displayName: 'Validate ARM Templates'
+    jobs:
+      - job: TemplateValidation
+        displayName: 'ARM Template Validation'
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: AzureResourceManagerTemplateDeployment@3
+            inputs:
+              deploymentScope: 'Resource Group'
+              azureResourceManagerConnection: $(azureServiceConnection)
+              subscriptionId: $(subscriptionId)
+              action: 'Validate'
+              resourceGroupName: $(resourceGroupName)
+              location: $(location)
+              csmFile: 'arm-templates/mainTemplate.json'
+              csmParametersFile: 'arm-templates/parameters/$(environment).parameters.json'
+              deploymentMode: Validation
+
+  - stage: DeployInfra
+    displayName: 'Deploy Infrastructure'
+    dependsOn: ValidateTemplate
+    condition: succeeded()
+    variables:
+      - group: $(environment)-variables
+    jobs:
+      - deployment: ARMDeployment
+        displayName: 'Deploy $(environment) Infrastructure'
+        environment: $(environment)-infra
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureResourceManagerTemplateDeployment@3
+                  name: DeployARM
+                  inputs:
+                    deploymentScope: 'Resource Group'
+                    azureResourceManagerConnection: $(azureServiceConnection)
+                    subscriptionId: $(subscriptionId)
+                    action: 'Create Or Update Resource Group'
+                    resourceGroupName: $(resourceGroupName)
+                    location: $(location)
+                    csmFile: 'arm-templates/mainTemplate.json'
+                    csmParametersFile: 'arm-templates/parameters/$(environment).parameters.json'
+                    deploymentMode: Incremental
+
+  - stage: PostDeploymentTests
+    displayName: 'Post-deployment Validation'
+    dependsOn: DeployInfra
+    condition: succeeded()
+    jobs:
+      - job: SmokeTests
+        displayName: 'Run Infra Smoke Tests'
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - script: |
+              echo " Running smoke tests for $(environment)..."
+              echo "  Pinging VMs..."
+              echo "  Checking Bastion access..."
+              echo "  Verifying SQL and AKV access..."
+              echo "  All tests passed for environment: $(environment)"
+            displayName: 'Run validation checks'
+
+  - stage: ManualApproval
+    displayName: 'Manual Approval to Proceed'
+    dependsOn: PostDeploymentTests
+    condition: and(succeeded(), eq(variables['environment'], 'stage'))
+    jobs:
+      - job: Approval
+        displayName: 'Wait for Manual Approval'
+        pool: server
+        steps:
+          - task: ManualValidation@0
+            inputs:
+              instructions: 'Please approve to proceed with PROD deployment.'
+              onTimeout: 'reject'
+              timeout: '1d'

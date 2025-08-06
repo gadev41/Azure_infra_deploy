@@ -1,0 +1,140 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "value": "eastus"
+    },
+    "environment": {
+      "value": "dev"
+    },
+    "vnetName": {
+      "value": "vnet-dev"
+    },
+    "vnetAddressPrefix": {
+      "value": "10.0.0.0/16"
+    },
+    "subnets": {
+      "value": [
+        {
+          "name": "app-subnet",
+          "addressPrefix": "10.0.1.0/24"
+        },
+        {
+          "name": "AzureBastionSubnet",
+          "addressPrefix": "10.0.2.0/24"
+        },
+        {
+          "name": "AzureFirewallSubnet",
+          "addressPrefix": "10.0.3.0/24"
+        }
+      ]
+    },
+    "nsgName": {
+      "value": "nsg-dev"
+    },
+    "routeTableName": {
+      "value": "rt-dev"
+    },
+    "sqlServerName": {
+      "value": "sqlserverdev001"
+    },
+    "sqlDbName": {
+      "value": "sqldb-dev"
+    },
+    "sqlAdminUsername": {
+      "value": "sqladmin"
+    },
+    "sqlAdminPassword": {
+      "value": "P@ssword1234!"
+    },
+    "keyVaultName": {
+      "value": "kv-dev"
+    },
+    "adminUsername": {
+      "value": "azureadmin"
+    },
+    "adminPassword": {
+      "value": "P@ssword1234!"
+    },
+    "vmSize": {
+      "value": "Standard_DS2_v2"
+    },
+    "vmssSku": {
+      "value": "Standard_DS2_v2"
+    },
+    "vmssInstanceCount": {
+      "value": 2
+    },
+    "vmImageReference": {
+      "value": {
+        "publisher": "MicrosoftWindowsServer",
+        "offer": "WindowsServer",
+        "sku": "2019-Datacenter",
+        "version": "latest"
+      }
+    },
+    "storageAccountName": {
+      "value": "stdevinfra001"
+    },
+    "acrName": {
+      "value": "acrdevinfra001"
+    },
+    "firewallName": {
+      "value": "fw-dev"
+    },
+    "appGatewaySku": {
+      "value": {
+        "name": "WAF_Medium",
+        "tier": "WAF",
+        "capacity": 2
+      }
+    },
+    "appGatewayIPConfig": {
+      "value": {
+        "subnetName": "app-subnet"
+      }
+    },
+    "appGatewayFrontendIP": {
+      "value": {
+        "publicIpName": "appgw-pip-dev"
+      }
+    },
+    "appGatewayFrontendPort": {
+      "value": {
+        "port": 80
+      }
+    },
+    "appGatewayBackendPool": {
+      "value": {
+        "backendAddresses": [
+          { "ipAddress": "10.0.1.4" }
+        ]
+      }
+    },
+    "appGatewayBackendSettings": {
+      "value": {
+        "port": 80,
+        "protocol": "Http",
+        "cookieBasedAffinity": "Disabled"
+      }
+    },
+    "appGatewayListener": {
+      "value": {
+        "protocol": "Http",
+        "port": 80
+      }
+    },
+    "appGatewayRoutingRule": {
+      "value": {
+        "ruleType": "Basic"
+      }
+    },
+    "tags": {
+      "value": {
+        "env": "dev",
+        "project": "enterprise-infra"
+      }
+    }
+  }
+}

@@ -1,0 +1,394 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "_artifactsLocation": {
+      "type": "string",
+      "metadata": {
+        "description": "Base URI where linked templates are located"
+      }
+    },
+    "_artifactsLocationSasToken": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
+    "location": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "object"
+    },
+
+    // Common resource names
+    "vnetName": { "type": "string" },
+    "addressPrefixes": { "type": "array" },
+
+    "subnets": {
+      "type": "array"
+    },
+
+    "nsgName": { "type": "string" },
+    "securityRules": { "type": "array" },
+
+    "routeTableName": { "type": "string" },
+    "routes": { "type": "array" },
+
+    "asgName": { "type": "string" },
+
+    "firewallName": { "type": "string" },
+
+    "keyVaultName": { "type": "string" },
+    "tenantId": { "type": "string" },
+    "objectId": { "type": "string" },
+
+    "storageAccountName": { "type": "string" },
+
+    "acrName": { "type": "string" },
+
+    "sqlServerName": { "type": "string" },
+    "sqlDbName": { "type": "string" },
+    "adminUsername": { "type": "string" },
+    "adminPassword": { "type": "securestring" }
+  },
+  "variables": {
+    "linkedTemplateBaseUri": "[uri(parameters('_artifactsLocation'), concat('/linkedTemplates'))]"
+  },
+  "resources": [
+
+    // VNet
+    {
+      "name": "linked-vnet",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/vnet.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "vnetName": { "value": "[parameters('vnetName')]" },
+          "addressPrefixes": { "value": "[parameters('addressPrefixes')]" },
+          "location": { "value": "[parameters('location')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // NSG
+    {
+      "name": "linked-nsg",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-vnet"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/nsg.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "nsgName": { "value": "[parameters('nsgName')]" },
+          "location": { "value": "[parameters('location')]" },
+          "securityRules": { "value": "[parameters('securityRules')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // Route Table
+    {
+      "name": "linked-routetable",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-vnet"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/routeTable.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "routeTableName": { "value": "[parameters('routeTableName')]" },
+          "location": { "value": "[parameters('location')]" },
+          "routes": { "value": "[parameters('routes')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // ASG
+    {
+      "name": "linked-asg",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-vnet"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/asg.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "asgName": { "value": "[parameters('asgName')]" },
+          "location": { "value": "[parameters('location')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // Key Vault
+    {
+      "name": "linked-keyvault",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-vnet"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/keyvault.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "keyVaultName": { "value": "[parameters('keyVaultName')]" },
+          "tenantId": { "value": "[parameters('tenantId')]" },
+          "objectId": { "value": "[parameters('objectId')]" },
+          "location": { "value": "[parameters('location')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // Storage Account
+    {
+      "name": "linked-storage",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-vnet"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/storageAccount.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "storageAccountName": { "value": "[parameters('storageAccountName')]" },
+          "location": { "value": "[parameters('location')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // ACR
+    {
+      "name": "linked-acr",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-vnet"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/acr.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "acrName": { "value": "[parameters('acrName')]" },
+          "location": { "value": "[parameters('location')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // SQL Server + DB
+    {
+      "name": "linked-sql",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2021-04-01",
+      "dependsOn": ["linked-keyvault"],
+      "properties": {
+        "mode": "Incremental",
+        "templateLink": {
+          "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/sql.json', parameters('_artifactsLocationSasToken')))]",
+          "contentVersion": "1.0.0.0"
+        },
+        "parameters": {
+          "sqlServerName": { "value": "[parameters('sqlServerName')]" },
+          "sqlDbName": { "value": "[parameters('sqlDbName')]" },
+          "administratorLogin": { "value": "[parameters('adminUsername')]" },
+          "administratorPassword": { "value": "[parameters('adminPassword')]" },
+          "location": { "value": "[parameters('location')]" },
+          "tags": { "value": "[parameters('tags')]" }
+        }
+      }
+    },
+
+    // Linked-Subnets
+    {
+        "name": "linked-subnets",
+        "type": "Microsoft.Resources/deployments",
+        "apiVersion": "2021-04-01",
+        "dependsOn": [
+            "linked-vnet",
+            "linked-nsg",
+            "linked-routetable"
+        ],
+        "properties": {
+            "mode": "Incremental",
+            "templateLink": {
+            "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/subnet.json', parameters('_artifactsLocationSasToken')))]",
+            "contentVersion": "1.0.0.0"
+            },
+            "expressionEvaluationOptions": {
+            "scope": "inner"
+            },
+            "parameters": {
+            "vnetName": { "value": "[parameters('vnetName')]" },
+            "subnetName": { "value": "[parameters('subnets')[0].name]" },
+            "addressPrefix": { "value": "[parameters('subnets')[0].addressPrefix]" },
+            "nsgId": {
+                "value": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsgName'))]"
+            },
+            "routeTableId": {
+                "value": "[resourceId('Microsoft.Network/routeTables', parameters('routeTableName'))]"
+            }
+            }
+        }
+    },
+
+    // linked-Firewall
+    {
+        "name": "linked-firewall",
+        "type": "Microsoft.Resources/deployments",
+        "apiVersion": "2021-04-01",
+        "dependsOn": ["linked-subnets"],
+        "properties": {
+            "mode": "Incremental",
+            "templateLink": {
+            "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/firewall.json', parameters('_artifactsLocationSasToken')))]",
+            "contentVersion": "1.0.0.0"
+            },
+            "parameters": {
+            "firewallName": { "value": "[parameters('firewallName')]" },
+            "vnetName": { "value": "[parameters('vnetName')]" },
+            "subnetName": { "value": "'AzureFirewallSubnet'" },
+            "location": { "value": "[parameters('location')]" },
+            "tags": { "value": "[parameters('tags')]" }
+            }
+        }
+    },
+
+    // App Gateway
+    {
+        "name": "linked-appgateway",
+        "type": "Microsoft.Resources/deployments",
+        "apiVersion": "2021-04-01",
+        "dependsOn": ["linked-subnets"],
+        "properties": {
+            "mode": "Incremental",
+            "templateLink": {
+            "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/appGateway.json', parameters('_artifactsLocationSasToken')))]",
+            "contentVersion": "1.0.0.0"
+            },
+            "parameters": {
+            "appGatewayName": { "value": "[concat(parameters('environment'), '-appgw')]" },
+            "location": { "value": "[parameters('location')]" },
+
+            // Expecting complex input via parameter file
+            "sku": { "value": "[parameters('appGatewaySku')]" },
+            "gatewayIPConfig": { "value": "[parameters('appGatewayIPConfig')]" },
+            "frontendIPConfig": { "value": "[parameters('appGatewayFrontendIP')]" },
+            "frontendPort": { "value": "[parameters('appGatewayFrontendPort')]" },
+            "backendPool": { "value": "[parameters('appGatewayBackendPool')]" },
+            "backendHttpSettings": { "value": "[parameters('appGatewayBackendSettings')]" },
+            "httpListener": { "value": "[parameters('appGatewayListener')]" },
+            "requestRoutingRule": { "value": "[parameters('appGatewayRoutingRule')]" },
+            "tags": { "value": "[parameters('tags')]" }
+            }
+        }
+    },
+
+    //VMSS
+    {
+        "name": "linked-vmss",
+        "type": "Microsoft.Resources/deployments",
+        "apiVersion": "2021-04-01",
+        "dependsOn": ["linked-subnets"],
+        "properties": {
+            "mode": "Incremental",
+            "templateLink": {
+            "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/vmss.json', parameters('_artifactsLocationSasToken')))]",
+            "contentVersion": "1.0.0.0"
+            },
+            "parameters": {
+            "vmssName": { "value": "[concat(parameters('environment'), '-vmss')]" },
+            "location": { "value": "[parameters('location')]" },
+            "vmSku": { "value": "[parameters('vmssSku')]" },
+            "instanceCount": { "value": "[parameters('vmssInstanceCount')]" },
+            "adminUsername": { "value": "[parameters('adminUsername')]" },
+            "adminPassword": { "value": "[parameters('adminPassword')]" },
+            "subnetId": {
+                "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('subnets')[0].name)]"
+            },
+            "imageReference": { "value": "[parameters('vmImageReference')]" },
+            "tags": { "value": "[parameters('tags')]" }
+            }
+        }
+    },
+
+    // Standalone VM
+    {
+        "name": "linked-vm",
+        "type": "Microsoft.Resources/deployments",
+        "apiVersion": "2021-04-01",
+        "dependsOn": ["linked-subnets"],
+        "properties": {
+            "mode": "Incremental",
+            "templateLink": {
+            "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/vm.json', parameters('_artifactsLocationSasToken')))]",
+            "contentVersion": "1.0.0.0"
+            },
+            "parameters": {
+            "vmName": { "value": "[concat(parameters('environment'), '-vm')]" },
+            "location": { "value": "[parameters('location')]" },
+            "vmSize": { "value": "[parameters('vmSize')]" },
+            "adminUsername": { "value": "[parameters('adminUsername')]" },
+            "adminPassword": { "value": "[parameters('adminPassword')]" },
+            "networkInterfaceId": {
+                "value": "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('environment'), '-nic'))]"
+            },
+            "imageReference": { "value": "[parameters('vmImageReference')]" },
+            "tags": { "value": "[parameters('tags')]" }
+            }
+        }
+    },
+
+    // Bastion Host
+    {
+        "name": "linked-bastion",
+        "type": "Microsoft.Resources/deployments",
+        "apiVersion": "2021-04-01",
+        "dependsOn": ["linked-subnets"],
+        "properties": {
+            "mode": "Incremental",
+            "templateLink": {
+            "uri": "[uri(variables('linkedTemplateBaseUri'), concat('/bastion.json', parameters('_artifactsLocationSasToken')))]",
+            "contentVersion": "1.0.0.0"
+            },
+            "parameters": {
+            "bastionName": { "value": "[concat(parameters('environment'), '-bastion')]" },
+            "location": { "value": "[parameters('location')]" },
+            "vnetName": { "value": "[parameters('vnetName')]" },
+            "subnetName": { "value": "'AzureBastionSubnet'" },
+            "publicIpId": {
+                "value": "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('environment'), '-bastion-pip'))]"
+            },
+            "tags": { "value": "[parameters('tags')]" }
+            }
+        }
+    }
+
+  ]
+}

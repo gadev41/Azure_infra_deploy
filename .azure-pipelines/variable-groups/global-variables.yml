@@ -1,0 +1,4 @@
+azureServiceConnection: AzureServiceConnection
+resourceGroupName: rg-enterprise-$(environment)
+location: eastus
+subscriptionId: <your-subscription-id>

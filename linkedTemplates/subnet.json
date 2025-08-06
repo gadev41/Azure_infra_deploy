@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "vnetName": {
+      "type": "string"
+    },
+    "subnetName": {
+      "type": "string"
+    },
+    "addressPrefix": {
+      "type": "string"
+    },
+    "nsgId": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "routeTableId": {
+      "type": "string",
+      "defaultValue": ""
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/virtualNetworks/subnets",
+      "apiVersion": "2022-09-01",
+      "name": "[format('{0}/{1}', parameters('vnetName'), parameters('subnetName'))]",
+      "properties": {
+        "addressPrefix": "[parameters('addressPrefix')]",
+        "networkSecurityGroup": {
+          "id": "[if(equals(parameters('nsgId'), ''), json('null'), parameters('nsgId'))]"
+        },
+        "routeTable": {
+          "id": "[if(equals(parameters('routeTableId'), ''), json('null'), parameters('routeTableId'))]"
+        }
+      }
+    }
+  ]
+}
